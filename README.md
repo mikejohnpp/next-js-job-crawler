@@ -55,6 +55,13 @@ curl -s 'http://localhost:3001/openapi.json'
 
 Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy trang tiếp theo. Query không hợp lệ trả `400`; job không tồn tại/trạng thái không `published` trả `404`.
 
+## Admin
+
+- `/admin` liệt kê jobs (kể cả draft), cho sửa title/company/location/salary/description/skills/status/expires_at.
+- Mỗi lần lưu ghi `admin_audit` (before/after JSON, actor).
+- Mặc định `ADMIN_ENABLED=false` trong `cloudflare.config.ts`. Chỉ bật `true` **sau khi** đã bảo vệ `/admin` bằng Cloudflare Access (email/Google + MFA). Không deploy `/admin` công khai.
+- `ADMIN_ACTOR` dùng để ghi audit; mặc định `admin`.
+
 ## Cloudflare / Vinext
 
 Dự án dùng `vinext` để chạy Next.js App Router trên Cloudflare Workers. `cloudflare.config.ts` khai báo binding `DB` cho D1 `it-job-crawler` (id `28cf4ffa-8125-4808-85ac-416245773041`).
@@ -84,6 +91,6 @@ npm run deploy:vinext
 
 1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
 2. Đã có `/jobs` với tìm kiếm/filter/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
-3. Còn sitemap sau khi chốt domain; thêm `/admin` bảo vệ Cloudflare Access: review, CRUD, publish/unpublish/expire, audit log.
+3. Còn sitemap sau khi chốt domain; bật `ADMIN_ENABLED=true` + Cloudflare Access rồi review/CRUD/publish/expire/admin audit (đã có code, mặc định đang tắt).
 4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code, cần deploy preview để test end-to-end).
 5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.
