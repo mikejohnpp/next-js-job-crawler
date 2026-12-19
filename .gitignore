@@ -51,3 +51,6 @@ next-env.d.ts
 /.specs/
 **/*plan*.md
 **/*spec*.md
+
+# local data backups
+/backups/
