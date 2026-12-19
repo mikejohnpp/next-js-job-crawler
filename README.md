@@ -2,6 +2,8 @@
 
 Web ứng dụng để xem, tìm kiếm và quản trị công việc IT. Dự án dùng Next.js App Router, TypeScript và Tailwind CSS; dữ liệu công việc sẽ được lưu trong Cloudflare D1 và cung cấp qua API.
 
+Xem [PLAN.md](./PLAN.md) cho kế hoạch chi tiết từ schema, API, admin đến deploy Cloudflare, kèm quy ước nhánh/commit và Definition of Done.
+
 ## Requirements
 
 - Node.js 20+ (đã test với Node 24)
