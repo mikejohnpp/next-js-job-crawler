@@ -22,11 +22,19 @@ npm run build:vinext
 - Ưu tiên `npx cf login` trên máy của bạn, hoặc
 - Dùng temporary account theo hướng dẫn của `cf` (deploy tạm ~60 phút, cần claim trước khi hết hạn).
 
-Deploy preview:
+Deploy preview (Worker Preview, không promote production):
 
 ```bash
-npm run deploy:vinext
+npx vinext-cloudflare previews deploy --preview-name t6-preview
 ```
+
+Lệnh này in ra preview URL, ví dụ:
+
+```text
+https://t6-preview-next-js-job-crawler.tahoangphuc1901.workers.dev
+```
+
+Nếu cần preview khác, đổi `--preview-name`. `npm run deploy:vinext` là deploy production; không dùng cho preview lần đầu.
 
 Khi có URL preview, kiểm tra:
 
@@ -48,6 +56,12 @@ Lưu ý binding hiện trỏ D1 production. Preview chỉ nên đọc; không ch
 6. Theo dõi logs/errors/quota; đặt backup/cron nếu cần.
 
 Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi mới trỏ domain/subdomain khi chốt.
+
+## 3b. Preview đã smoke (2026-12-20)
+
+- URL: `https://t6-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
+- `/api/v1/jobs?limit=100` trả 32 jobs; detail 200 và có JSON-LD `JobPosting`; `/admin` 404; smoke kèm security headers pass.
+- Đây là Preview, chưa promote production.
 
 ## 4. Rollback
 
