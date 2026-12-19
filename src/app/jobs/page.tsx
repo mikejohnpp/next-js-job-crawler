@@ -38,7 +38,12 @@ function JobCard({ job }: { job: JobListItem }) {
             {job.role_category ?? "IT job"}
           </p>
           <h2 className="mt-2 text-lg font-semibold leading-7 text-balance">
-            {job.title}
+            <Link
+              href={`/jobs/${job.slug}`}
+              className="transition-opacity hover:opacity-80"
+            >
+              {job.title}
+            </Link>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {[job.company, job.location_text].filter(Boolean).join(" • ") ||
