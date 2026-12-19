@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# planning/spec artifacts (local only)
+/PLAN.md
+/SPEC.md
+/plans/
+/specs/
+/docs/plans/
+/docs/specs/
+/.planning/
+/.specs/
+**/*plan*.md
+**/*spec*.md
