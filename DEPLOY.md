@@ -1,0 +1,65 @@
+# Deploy runbook
+
+Trạng thái hiện tại: code build/local smoke đã pass, nhưng **chưa deploy** và **chưa apply migration `jobs` lên production D1`. Trước khi deploy production cần backup, review migration, preview/test và xác nhận của người dùng.
+
+## 1. Backup trước khi đổi production
+
+- Export D1 `it-job-crawler` (dashboard/MCP hoặc `cf d1 export`) và lưu ra ngoài repo.
+- Kiểm tra backup có đủ bảng `posts`, `job_postings`, `labels`, `jobs` (nếu đã apply) và số dòng khớp.
+- Không commit backup/DB/secret.
+
+## 2. Preview (không production)
+
+```bash
+npm ci
+npm run lint
+npm run build
+npm run build:vinext
+```
+
+Đăng nhập Cloudflare:
+
+- Ưu tiên `npx cf login` trên máy của bạn, hoặc
+- Dùng temporary account theo hướng dẫn của `cf` (deploy tạm ~60 phút, cần claim trước khi hết hạn).
+
+Deploy preview:
+
+```bash
+npm run deploy:vinext
+```
+
+Khi có URL preview, kiểm tra:
+
+- `/`, `/jobs`, `/jobs/<slug>` trả 200.
+- `/api/v1/jobs` trả 200 và có `data`/`pagination`; `/api/v1/jobs?limit=0` trả 400.
+- `/robots.txt`, `/openapi.json` trả 200.
+- `/admin` trả 404 khi `ADMIN_ENABLED=false`.
+- Security headers trên build preview: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`.
+
+Lưu ý binding hiện trỏ D1 production. Preview chỉ nên đọc; không chạy sync/write admin từ preview. Nếu cần môi trường tách biệt, tạo D1 riêng và đổi binding trước khi preview.
+
+## 3. Production
+
+1. Backup D1 (mục 1).
+2. Apply migration `0001_jobs.sql` nếu chưa có bảng `jobs`; `0002_publish_seed.sql` **chỉ** dùng cho seed/demo, không chạy lại sau khi admin đã review (nó sẽ republish draft).
+3. Chạy `scripts/sync-jobs.sql` trên production sau khi backup; kiểm tra `jobs`/`job_skills`, job mới là `draft`.
+4. Bật Cloudflare Access cho `/admin` (email/Google + MFA) trước khi bật `ADMIN_ENABLED=true` trong `cloudflare.config.ts`. Không expose admin công khai.
+5. Deploy production, chạy smoke trên domain chính thức, kiểm tra API/detail/robots/openapi/admin.
+6. Theo dõi logs/errors/quota; đặt backup/cron nếu cần.
+
+Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi mới trỏ domain/subdomain khi chốt.
+
+## 4. Rollback
+
+- Dữ liệu: restore export D1 đã backup (sau khi kiểm tra schema/time).
+- Code: deploy lại build/commit trước; kiểm tra binding và smoke.
+- Nếu `ADMIN_ENABLED` bị bật sai: tắt về `false` ngay, kiểm tra Access/log.
+
+## 5. Checklist trước production
+
+- [ ] Backup D1 và đã verify.
+- [ ] Migration review, không có `BEGIN/COMMIT` không tương thích batch.
+- [ ] Preview smoke pass, headers đúng, admin 404.
+- [ ] `ADMIN_ENABLED=false` cho đến khi có Access.
+- [ ] Không secret/token/key trong repo/commit/URL.
+- [ ] Xác nhận của người dùng trước production.

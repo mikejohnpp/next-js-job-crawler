@@ -90,6 +90,10 @@ Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy 
 - `apply_url`/`source_url` chỉ nhận `http/https`; `javascript:` bị chặn ở `src/lib/jobs.ts`. Description render như text, không HTML; JSON-LD escape `<`.
 - Rate limit và CSP còn để ở tầng edge/production (Cloudflare WAF/rate limiting); chưa bật trong repo.
 
+## Deploy
+
+Xem `DEPLOY.md` cho runbook preview/production, backup, rollback và checklist. Chưa deploy production; cần backup/migration review/preview/test/xác nhận.
+
 ## Cloudflare / Vinext
 
 Dự án dùng `vinext` để chạy Next.js App Router trên Cloudflare Workers. `cloudflare.config.ts` khai báo binding `DB` cho D1 `it-job-crawler` (id `28cf4ffa-8125-4808-85ac-416245773041`).
