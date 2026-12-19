@@ -32,6 +32,29 @@ npm run start:vinext   # preview Worker bundle local
 npm run deploy:vinext  # deploy bằng `cf` (cần đã login)
 ```
 
+## Public API
+
+Read-only API cho job đã `published`:
+
+```bash
+# Danh sách, mặc định 20 job, tối đa 100
+curl -s 'http://localhost:3001/api/v1/jobs?limit=20'
+
+# Tìm kiếm FTS (hỗ trợ tiếng Việt có dấu)
+curl -s 'http://localhost:3001/api/v1/jobs?q=python'
+
+# Lọc theo kỹ năng (comma-separated)
+curl -s 'http://localhost:3001/api/v1/jobs?skills=React,TypeScript'
+
+# Chi tiết một job
+curl -s 'http://localhost:3001/api/v1/jobs/<slug>'
+
+# OpenAPI
+curl -s 'http://localhost:3001/openapi.json'
+```
+
+Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy trang tiếp theo. Query không hợp lệ trả `400`; job không tồn tại/trạng thái không `published` trả `404`.
+
 ## Cloudflare / Vinext
 
 Dự án dùng `vinext` để chạy Next.js App Router trên Cloudflare Workers. `cloudflare.config.ts` khai báo binding `DB` cho D1 `it-job-crawler` (id `28cf4ffa-8125-4808-85ac-416245773041`).
