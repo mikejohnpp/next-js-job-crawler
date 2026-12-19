@@ -74,13 +74,16 @@ npm run deploy:vinext
 - `src/app/jobs/` — trang danh sách công việc (đang là khung ban đầu).
 - `src/app/globals.css` — style toàn cục/Tailwind.
 - `public/` — static assets.
-- `migrations/0001_jobs.sql` — schema chuẩn hoá `jobs`, `job_skills`, `admin_audit`, FTS5; seed 32 job hiện tại ở `draft`.
+- `migrations/0001_jobs.sql` — schema chuẩn hoá `jobs`, `job_skills`, `admin_audit`, FTS5; seed 32 job hiện tại.
+- `migrations/0002_publish_seed.sql` — một lần publish 32 job seed cho demo (30 ngày expiry), không chạy lại sau khi admin review.
+- `src/app/jobs/[slug]/page.tsx` — trang chi tiết, metadata, JSON-LD `JobPosting`, 404.
+- `src/app/robots.ts` — robots cho crawler.
 - `cloudflare.config.ts` — binding D1 và asset handling.
 
 ## Next Steps
 
-1. Đã tạo schema `jobs` và seed 32 job từ `job_postings` (đều `draft`); cần admin review và publish.
-2. Nối trang `/jobs` và `/jobs/[slug]` với D1; thêm tìm kiếm/filter/pagination.
-3. Thêm `/admin` bảo vệ bằng Cloudflare Access; CRUD, review label, publish job, audit log.
-4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI.
+1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
+2. Đã có `/jobs` với tìm kiếm/filter/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
+3. Còn sitemap sau khi chốt domain; thêm `/admin` bảo vệ Cloudflare Access: review, CRUD, publish/unpublish/expire, audit log.
+4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code, cần deploy preview để test end-to-end).
 5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.
