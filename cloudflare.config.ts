@@ -16,6 +16,8 @@ export default defineConfig({
         id: "28cf4ffa-8125-4808-85ac-416245773041",
         name: "it-job-crawler",
       }),
+      ADMIN_ENABLED: bindings.text("false"),
+      ADMIN_ACTOR: bindings.text("admin"),
     },
   }),
 });

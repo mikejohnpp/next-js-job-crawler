@@ -1,4 +1,4 @@
-async function getEnv() {
+export async function getEnv() {
   const cloudflare = await import("cloudflare:workers");
   return cloudflare.env;
 }
@@ -284,9 +284,131 @@ function toListItem(row: JobRow): JobListItem {
   };
 }
 
+type Statement = {
+  bind(...values: unknown[]): Statement;
+  all<T>(): Promise<{ results: T[] }>;
+  first<T>(): Promise<T | null>;
+  run(): Promise<unknown>;
+};
+
+type DbBinding = {
+  prepare(sql: string): Statement;
+  batch(statements: unknown[]): Promise<unknown>;
+};
+
+export async function getDb(): Promise<DbBinding> {
+  const env = (await getEnv()) as unknown as { DB: DbBinding };
+  return env.DB;
+}
+
+export type AdminJob = JobDetail & {
+  status: string;
+  quality_score: number | null;
+  is_spam: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type AdminJobRow = JobRow & {
+  status: string;
+  quality_score: number | null;
+  is_spam: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listAdminJobs(): Promise<AdminJob[]> {
+  const sql = `
+    SELECT ${JOB_COLUMNS},
+           j.status,
+           j.description_text,
+           j.quality_score,
+           j.is_spam,
+           j.created_at,
+           j.updated_at
+    ${FROM_JOBS}
+    ORDER BY CASE j.status
+      WHEN 'published' THEN 0
+      WHEN 'draft' THEN 1
+      ELSE 2
+    END, j.published_at DESC, j.id DESC
+  `;
+
+  const result = await (await getDb()).prepare(sql).all<AdminJobRow>();
+  return result.results.map(toAdminJob);
+}
+
+export async function getAdminJobBySlug(slug: string): Promise<AdminJob | null> {
+  const sql = `
+    SELECT ${JOB_COLUMNS},
+           j.status,
+           j.description_text,
+           j.quality_score,
+           j.is_spam,
+           j.created_at,
+           j.updated_at
+    ${FROM_JOBS}
+    WHERE j.slug = ?1
+    LIMIT 1
+  `;
+
+  const row = await (await getDb()).prepare(sql).bind(slug).first<AdminJobRow>();
+  return row ? toAdminJob(row) : null;
+}
+
+export async function replaceJobSkills(
+  jobId: string,
+  skills: string[],
+): Promise<void> {
+  const db = await getDb();
+  const statements = [db.prepare("DELETE FROM job_skills WHERE job_id = ?1").bind(jobId)];
+  for (const skill of skills) {
+    statements.push(
+      db.prepare("INSERT INTO job_skills (job_id, skill) VALUES (?1, ?2)").bind(jobId, skill),
+    );
+  }
+  if (statements.length > 0) {
+    await db.batch(statements);
+  }
+}
+
+export async function listAdminAudit(limit = 50): Promise<Array<{
+  id: number;
+  actor: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  created_at: string;
+}>> {
+  const result = await (await getDb()).prepare(
+    "SELECT id, actor, action, entity_type, entity_id, created_at FROM admin_audit ORDER BY id DESC LIMIT ?1",
+  )
+    .bind(limit)
+    .all<{
+      id: number;
+      actor: string;
+      action: string;
+      entity_type: string;
+      entity_id: string;
+      created_at: string;
+    }>();
+  return result.results;
+}
+
 function toJobDetail(row: JobRow): JobDetail {
   return {
     ...toListItem(row),
     description_text: row.description_text ?? null,
+  };
+}
+
+function toAdminJob(row: AdminJobRow): AdminJob {
+  return {
+    ...toJobDetail(row),
+    status: row.status,
+    quality_score: row.quality_score,
+    is_spam: row.is_spam,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
   };
 }
