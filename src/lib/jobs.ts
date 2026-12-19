@@ -110,6 +110,16 @@ function parseSkills(value: string | null): string[] {
   );
 }
 
+function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function normalizeSkills(value: string | null | undefined): string[] | null {
   if (!value) return null;
   const skills = Array.from(
@@ -275,8 +285,8 @@ function toListItem(row: JobRow): JobListItem {
     role_category: row.role_category,
     work_model: row.work_model,
     skills: parseSkills(row.skills_csv ?? row.skills_text),
-    apply_url: row.apply_url,
-    source_url: row.source_url,
+    apply_url: safeHttpUrl(row.apply_url),
+    source_url: safeHttpUrl(row.source_url),
     source_platform: row.source_platform,
     source_published_at: row.source_published_at,
     published_at: row.published_at,
