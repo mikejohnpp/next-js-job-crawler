@@ -10,6 +10,7 @@
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
+    "sync:jobs:local": "cf d1 raw 28cf4ffa-8125-4808-85ac-416245773041 --local --persist-to .cloudflare/state --sql \"$(cat scripts/sync-jobs.sql)\"",
     "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {

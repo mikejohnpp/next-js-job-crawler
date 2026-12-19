@@ -62,6 +62,17 @@ Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy 
 - Mặc định `ADMIN_ENABLED=false` trong `cloudflare.config.ts`. Chỉ bật `true` **sau khi** đã bảo vệ `/admin` bằng Cloudflare Access (email/Google + MFA). Không deploy `/admin` công khai.
 - `ADMIN_ACTOR` dùng để ghi audit; mặc định `admin`.
 
+## Pipeline sync
+
+- `scripts/sync-jobs.sql` đọc staging `posts` + `job_postings` + `labels`, upsert vào `jobs` và cập nhật `job_skills`.
+- Job mới được tạo ở `draft`; job `published/archived/expired` giữ trạng thái và `published_at`/`expires_at` đã có.
+- Chạy lại nhiều lần không tạo trùng: upsert theo `source_post_id`, xoá lại `job_skills` của các job ảnh hưởng rồi insert.
+- Local test:
+  ```bash
+  npm run sync:jobs:local
+  ```
+- Production: backup/export D1 trước, chạy script trên production bằng `wrangler`/`cf` sau khi review, rồi kiểm tra `jobs`/`job_skills` và bấm publish qua admin nếu cần. Script không tự publish.
+
 ## Cloudflare / Vinext
 
 Dự án dùng `vinext` để chạy Next.js App Router trên Cloudflare Workers. `cloudflare.config.ts` khai báo binding `DB` cho D1 `it-job-crawler` (id `28cf4ffa-8125-4808-85ac-416245773041`).
@@ -91,6 +102,6 @@ npm run deploy:vinext
 
 1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
 2. Đã có `/jobs` với tìm kiếm/filter/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
-3. Còn sitemap sau khi chốt domain; bật `ADMIN_ENABLED=true` + Cloudflare Access rồi review/CRUD/publish/expire/admin audit (đã có code, mặc định đang tắt).
+3. Đã có sync idempotente staging → `jobs`; còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
 4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code, cần deploy preview để test end-to-end).
 5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.
