@@ -1,25 +1,321 @@
-export default function JobsPage() {
-  return (
-    <main className="px-6 py-20">
-      <div className="mx-auto max-w-5xl">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
-          Job list
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          Danh sách công việc
-        </h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">
-          Trang này sẽ đọc dữ liệu từ Cloudflare D1 sau khi kết nối binding.
-          Hiện tại đây là khung bắt đầu cho danh sách, filter và trang chi tiết.
-        </p>
+import Link from "next/link";
+import { listJobs, type JobListQuery, type JobListItem } from "@/lib/jobs";
 
-        <div className="mt-8 rounded-xl border border-border bg-surface p-6">
-          <p className="font-medium">Sắp tới</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-            <li>Tìm kiếm theo từ khóa</li>
-            <li>Filter theo kỹ năng, địa điểm, loại việc</li>
-            <li>Trang chi tiết job</li>
-          </ul>
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Công việc IT",
+  description:
+    "Danh sách công việc IT đã được chuẩn hoá từ các nguồn đăng tuyển, hỗ trợ tìm kiếm và lọc.",
+};
+
+type SearchParams = Promise<{
+  [key: string]: string | string[] | undefined;
+}>;
+
+function firstValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function buildJobsHref(values: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined || value === "") continue;
+    params.set(key, String(value));
+  }
+
+  const query = params.toString();
+  return query ? `/jobs?${query}` : "/jobs";
+}
+
+function JobCard({ job }: { job: JobListItem }) {
+  return (
+    <article className="rounded-xl border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">
+            {job.role_category ?? "IT job"}
+          </p>
+          <h2 className="mt-2 text-lg font-semibold leading-7 text-balance">
+            {job.title}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {[job.company, job.location_text].filter(Boolean).join(" • ") ||
+              "Chưa cập nhật company/location"}
+          </p>
+        </div>
+        {job.is_remote === 1 && (
+          <span className="shrink-0 rounded-full bg-[#ebf5ff] px-2.5 py-1 text-xs font-medium text-[#0068d6]">
+            Remote
+          </span>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        {job.salary_text && (
+          <span className="rounded-md border border-border bg-background px-2 py-1">
+            {job.salary_text}
+          </span>
+        )}
+        {job.employment_type && (
+          <span className="rounded-md border border-border bg-background px-2 py-1">
+            {job.employment_type}
+          </span>
+        )}
+        {job.seniority && (
+          <span className="rounded-md border border-border bg-background px-2 py-1">
+            {job.seniority}
+          </span>
+        )}
+        {job.work_model && (
+          <span className="rounded-md border border-border bg-background px-2 py-1">
+            {job.work_model}
+          </span>
+        )}
+      </div>
+
+      {job.skills.length > 0 && (
+        <ul className="mt-4 flex flex-wrap gap-1.5">
+          {job.skills.slice(0, 12).map((skill) => (
+            <li
+              key={skill}
+              className="rounded bg-background px-2 py-1 text-xs text-muted-foreground"
+            >
+              {skill}
+            </li>
+          ))}
+          {job.skills.length > 12 && (
+            <li className="px-1 py-1 text-xs text-muted-foreground">
+              +{job.skills.length - 12}
+            </li>
+          )}
+        </ul>
+      )}
+    </article>
+  );
+}
+
+export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+
+  const rawLimit = Number(firstValue(params.limit) ?? 20);
+  const limit =
+    Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 100
+      ? rawLimit
+      : 20;
+
+  const query: JobListQuery = {
+    limit,
+    cursor: firstValue(params.cursor) || null,
+    q: firstValue(params.q) || null,
+    skills: firstValue(params.skills) || null,
+    location: firstValue(params.location) || null,
+    employment_type: firstValue(params.employment_type) || null,
+    seniority: firstValue(params.seniority) || null,
+    work_model: firstValue(params.work_model) || null,
+  };
+
+  let result: Awaited<ReturnType<typeof listJobs>>;
+  try {
+    result = await listJobs(query);
+  } catch (error) {
+    if (error instanceof Error && error.message === "INVALID_CURSOR") {
+      return (
+        <main className="px-6 py-20">
+          <div className="mx-auto max-w-3xl rounded-xl border border-border bg-surface p-6">
+            <h1 className="text-xl font-semibold">Liên kết phân trang không hợp lệ</h1>
+            <p className="mt-2 text-muted-foreground">
+              Có thể cursor đã hết hạn hoặc job mới thay đổi kết quả. Hãy quay
+              về danh sách và áp dụng filter lại.
+            </p>
+            <Link
+              href="/jobs"
+              className="mt-4 inline-flex h-10 items-center rounded-lg bg-foreground px-4 text-sm font-medium text-background"
+            >
+              Xem tất cả công việc
+            </Link>
+          </div>
+        </main>
+      );
+    }
+
+    throw error;
+  }
+
+  return (
+    <main className="px-6 py-12">
+      <div className="mx-auto max-w-6xl">
+        <div className="max-w-3xl">
+          <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
+            Job list
+          </p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            Công việc IT
+          </h1>
+          <p className="mt-4 text-muted-foreground">
+            Tìm kiếm theo từ khóa hoặc lọc theo kỹ năng, địa điểm và loại việc.
+            Chỉ hiển thị job đã được publish.
+          </p>
+        </div>
+
+        <form
+          action="/jobs"
+          method="get"
+          className="mt-8 rounded-xl border border-border bg-surface p-4"
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="sm:col-span-2 lg:col-span-2">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Từ khóa
+              </span>
+              <input
+                name="q"
+                defaultValue={query.q ?? ""}
+                placeholder="Python, React, backend..."
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label className="lg:col-span-1">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Kỹ năng (comma-separated)
+              </span>
+              <input
+                name="skills"
+                defaultValue={query.skills ?? ""}
+                placeholder="React,SQL"
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label className="lg:col-span-1">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Địa điểm
+              </span>
+              <input
+                name="location"
+                defaultValue={query.location ?? ""}
+                placeholder="Hanoi, Da Nang, remote"
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Loại việc
+              </span>
+              <input
+                name="employment_type"
+                defaultValue={query.employment_type ?? ""}
+                placeholder="full_time"
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Cấp độ
+              </span>
+              <input
+                name="seniority"
+                defaultValue={query.seniority ?? ""}
+                placeholder="junior, mid, senior"
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Hình thức làm việc
+              </span>
+              <input
+                name="work_model"
+                defaultValue={query.work_model ?? ""}
+                placeholder="remote, onsite, hybrid"
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Số kết quả
+              </span>
+              <select
+                name="limit"
+                defaultValue={String(query.limit)}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              >
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="submit"
+              className="inline-flex h-10 items-center rounded-lg bg-foreground px-4 text-sm font-medium text-background"
+            >
+              Áp dụng
+            </button>
+            <Link
+              href="/jobs"
+              className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium"
+            >
+              Xoá filter
+            </Link>
+          </div>
+        </form>
+
+        <div className="mt-8">
+          {result.items.length === 0 ? (
+            <div className="rounded-xl border border-border bg-surface p-8 text-center">
+              <h2 className="text-lg font-semibold">Chưa có job nào khớp</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Thử đổi từ khóa, bỏ bớt filter hoặc kiểm tra lại kỹ năng/địa điểm.
+              </p>
+              <Link
+                href="/jobs"
+                className="mt-4 inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium"
+              >
+                Xoá tất cả filter
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4">
+                {result.items.map((job) => (
+                  <JobCard key={job.id} job={job} />
+                ))}
+              </div>
+
+              <div className="mt-6 flex items-center justify-between gap-4">
+                <p className="text-sm text-muted-foreground">
+                  Hiển thị {result.items.length} job
+                </p>
+                {result.nextCursor && (
+                  <Link
+                    href={buildJobsHref({
+                      q: query.q ?? undefined,
+                      skills: query.skills ?? undefined,
+                      location: query.location ?? undefined,
+                      employment_type: query.employment_type ?? undefined,
+                      seniority: query.seniority ?? undefined,
+                      work_model: query.work_model ?? undefined,
+                      limit: query.limit,
+                      cursor: result.nextCursor,
+                    })}
+                    className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium"
+                  >
+                    Xem thêm
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </main>
