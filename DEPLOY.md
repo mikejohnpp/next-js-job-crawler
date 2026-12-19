@@ -63,3 +63,18 @@ Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi m�
 - [ ] `ADMIN_ENABLED=false` cho đến khi có Access.
 - [ ] Không secret/token/key trong repo/commit/URL.
 - [ ] Xác nhận của người dùng trước production.
+
+## 6. Troubleshooting
+
+- `/admin` trả 404: thường là `ADMIN_ENABLED=false` hoặc chưa bật Access. Đây là trạng thái mặc định an toàn.
+- API trả 500: kiểm tra binding `DB`, migration `0001_jobs.sql` đã apply, và bảng `jobs`/`job_skills` tồn tại.
+- `sync:jobs:local` trả 0 row: kiểm tra staging `posts`/`job_postings` có `is_job=1` và `is_spam=0`, và cột `summary` là JSON array.
+- Build warning middleware deprecated: `middleware` vẫn chạy trong build preview; Next 16 khuyến nghị `proxy` về sau.
+- Vinext dev không chạy middleware, nên test security header bằng build preview (`start:vinext` + `REQUIRE_SECURITY_HEADERS=1`), không dựa vào `dev:vinext`.
+- Local D1 có dữ liệu test `post-1/post-2/post-3`; production dùng dữ liệu thật, đừng copy local state lên production.
+
+## 7. Giới hạn vận hành
+
+- D1/Workers free plan có hạn mức đọc/ghi/thời gian theo bảng hiện hành; theo dõi dashboard và tránh burst.
+- Preview dùng D1 production nên chỉ đọc; không chạy sync/write từ preview.
+- Admin là công cụ nội bộ; bật `ADMIN_ENABLED=true` chỉ sau Cloudflare Access và MFA.
