@@ -21,11 +21,29 @@ Mở [http://localhost:3000](http://localhost:3000).
 ## Scripts
 
 ```bash
-npm run dev      # chạy development server
-npm run build    # build production
-npm start        # chạy production build
+npm run dev      # chạy development server Next.js
+npm run build    # build production Next.js
+npm start        # chạy production build Next.js
 npm run lint     # chạy ESLint
+
+npm run dev:vinext     # chạy Cloudflare adapter (port 3001)
+npm run build:vinext   # build Worker bundle bằng Vinext
+npm run start:vinext   # preview Worker bundle local
+npm run deploy:vinext  # deploy bằng `cf` (cần đã login)
 ```
+
+## Cloudflare / Vinext
+
+Dự án dùng `vinext` để chạy Next.js App Router trên Cloudflare Workers. `cloudflare.config.ts` khai báo binding `DB` cho D1 `it-job-crawler` (id `28cf4ffa-8125-4808-85ac-416245773041`).
+
+Đăng nhập Cloudflare CLI một lần, sau đó deploy preview/production:
+
+```bash
+npx cf login
+npm run deploy:vinext
+```
+
+`npm run deploy:vinext` cần `cf` đã login. Nếu chưa có token/route/domain, hãy làm preview trước; không tự thay đổi production khi chưa backup/migration review.
 
 ## Structure
 
@@ -33,17 +51,13 @@ npm run lint     # chạy ESLint
 - `src/app/jobs/` — trang danh sách công việc (đang là khung ban đầu).
 - `src/app/globals.css` — style toàn cục/Tailwind.
 - `public/` — static assets.
+- `migrations/0001_jobs.sql` — schema chuẩn hoá `jobs`, `job_skills`, `admin_audit`, FTS5; seed 32 job hiện tại ở `draft`.
+- `cloudflare.config.ts` — binding D1 và asset handling.
 
 ## Next Steps
 
-1. Kết nối Cloudflare D1 bằng binding `DB` trong Wrangler.
-2. Thêm bảng `jobs` (và `job_skills`, `admin_audit` nếu cần) và migrate dữ liệu hiện tại.
-3. Nối trang `/jobs` và `/jobs/[slug]` với D1; thêm tìm kiếm/filter/pagination.
-4. Thêm `/admin` bảo vệ bằng Cloudflare Access; CRUD, review label, publish job, audit log.
-5. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI.
-
-## Notes
-
-- Không commit secret/.env vào Git.
-- Chưa có kết nối D1 trong project này; pipeline n8n hiện vẫn ghi trực tiếp vào D1.
-- Build được kiểm tra thành công với Next.js 16.5.3 / React 19.3.1.
+1. Đã tạo schema `jobs` và seed 32 job từ `job_postings` (đều `draft`); cần admin review và publish.
+2. Nối trang `/jobs` và `/jobs/[slug]` với D1; thêm tìm kiếm/filter/pagination.
+3. Thêm `/admin` bảo vệ bằng Cloudflare Access; CRUD, review label, publish job, audit log.
+4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI.
+5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.
