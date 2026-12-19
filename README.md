@@ -73,6 +73,23 @@ Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy 
   ```
 - Production: backup/export D1 trước, chạy script trên production bằng `wrangler`/`cf` sau khi review, rồi kiểm tra `jobs`/`job_skills` và bấm publish qua admin nếu cần. Script không tự publish.
 
+## Test / security
+
+- Smoke test (dev, port 3001):
+  ```bash
+  npm run smoke:local
+  ```
+- Built preview + security headers:
+  ```bash
+  npm run build:vinext
+  npm run start:vinext -- --port 3002
+  REQUIRE_SECURITY_HEADERS=1 BASE_URL=http://localhost:3002 npm run smoke:local
+  ```
+- `src/middleware.ts` đặt `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, HSTS. Vinext dev không chạy middleware, nhưng build preview đã kiểm tra header.
+- `/admin` mặc định 404; bật `ADMIN_ENABLED=true` chỉ sau khi bọc Cloudflare Access.
+- `apply_url`/`source_url` chỉ nhận `http/https`; `javascript:` bị chặn ở `src/lib/jobs.ts`. Description render như text, không HTML; JSON-LD escape `<`.
+- Rate limit và CSP còn để ở tầng edge/production (Cloudflare WAF/rate limiting); chưa bật trong repo.
+
 ## Cloudflare / Vinext
 
 Dự án dùng `vinext` để chạy Next.js App Router trên Cloudflare Workers. `cloudflare.config.ts` khai báo binding `DB` cho D1 `it-job-crawler` (id `28cf4ffa-8125-4808-85ac-416245773041`).
@@ -103,5 +120,5 @@ npm run deploy:vinext
 1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
 2. Đã có `/jobs` với tìm kiếm/filter/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
 3. Đã có sync idempotente staging → `jobs`; còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
-4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code, cần deploy preview để test end-to-end).
+4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code + smoke; cần deploy preview để test end-to-end).
 5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.
