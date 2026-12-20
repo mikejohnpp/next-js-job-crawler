@@ -46,6 +46,9 @@ curl -s 'http://localhost:3001/api/v1/jobs?q=python'
 # Lọc theo kỹ năng (comma-separated)
 curl -s 'http://localhost:3001/api/v1/jobs?skills=React,TypeScript'
 
+# Lọc theo ngày đăng (UTC, inclusive) + sắp xếp cũ nhất
+curl -s 'http://localhost:3001/api/v1/jobs?date_from=2026-12-01&date_to=2026-12-31&sort=oldest'
+
 # Chi tiết một job
 curl -s 'http://localhost:3001/api/v1/jobs/<slug>'
 
@@ -53,7 +56,7 @@ curl -s 'http://localhost:3001/api/v1/jobs/<slug>'
 curl -s 'http://localhost:3001/openapi.json'
 ```
 
-Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy trang tiếp theo. Query không hợp lệ trả `400`; job không tồn tại/trạng thái không `published` trả `404`.
+Response list có `data` và `pagination.next_cursor`; mỗi job có `is_new` (true khi `published_at` trong 24h). Query không hợp lệ trả `400`; job không tồn tại/trạng thái không `published` trả `404`.
 
 ## Admin
 
@@ -112,7 +115,7 @@ npm run deploy:vinext
 ## Structure
 
 - `src/app/` — App Router: trang công khai, route handler/API.
-- `src/app/jobs/` — trang danh sách công việc, filter bằng select cho địa điểm/loại việc/cấp độ/hình thức làm việc, có pagination.
+- `src/app/jobs/` — trang danh sách công việc, filter bằng select cho địa điểm/loại việc/cấp độ/hình thức làm việc, lọc theo ngày đăng, sort mới/cũ, badge “Mới” và pagination.
 - `src/app/globals.css` — style toàn cục/Tailwind.
 - `public/` — static assets.
 - `migrations/0001_jobs.sql` — schema chuẩn hoá `jobs`, `job_skills`, `admin_audit`, FTS5; seed 32 job hiện tại.
@@ -124,7 +127,7 @@ npm run deploy:vinext
 ## Next Steps
 
 1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
-2. Đã có `/jobs` với tìm kiếm/filter/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
+2. Đã có `/jobs` với tìm kiếm/filter theo ngày đăng/sort mới-cũ/badge “Mới”/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
 3. Đã có sync idempotente + enrich metadata staging → `jobs` (location/loại việc/cấp độ/hình thức); còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
-4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code + smoke; cần deploy preview để test end-to-end).
+4. Cung cấp API `/api/v1/jobs` cho BE, có lọc ngày đăng, sort latest/oldest, `is_new`, cursor pagination và OpenAPI 1.1 (đã có code + smoke; cần deploy preview để test end-to-end).
 5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.

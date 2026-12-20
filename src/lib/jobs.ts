@@ -26,6 +26,7 @@ export type JobListItem = {
   source_published_at: string | null;
   published_at: string | null;
   expires_at: string | null;
+  is_new: boolean;
 };
 
 export type JobDetail = JobListItem & {
@@ -68,6 +69,9 @@ export type JobListQuery = {
   employment_type?: string | null;
   seniority?: string | null;
   work_model?: string | null;
+  date_from?: string | null;
+  date_to?: string | null;
+  sort?: "latest" | "oldest" | null;
 };
 
 const JOB_COLUMNS = `
@@ -145,8 +149,32 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-function encodeCursor(publishedAt: string, id: string): string {
-  const json = JSON.stringify({ p: publishedAt, id });
+const NEW_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+type Cursor = {
+  publishedAt: string;
+  id: string;
+  sort: "latest" | "oldest";
+};
+
+function isNew(publishedAt: string | null): boolean {
+  if (!publishedAt) return false;
+  const time = Date.parse(publishedAt);
+  return Number.isFinite(time) && time >= Date.now() - NEW_WINDOW_MS;
+}
+
+function nextDayExclusiveUtc(date: string): string {
+  const start = new Date(`${date}T00:00:00.000Z`).getTime();
+  if (!Number.isFinite(start)) return date;
+  return new Date(start + 86400000).toISOString();
+}
+
+function encodeCursor(
+  publishedAt: string,
+  id: string,
+  sort: "latest" | "oldest",
+): string {
+  const json = JSON.stringify({ p: publishedAt, id, s: sort });
   const bytes = new TextEncoder().encode(json);
   const binary = String.fromCharCode(...bytes);
   return btoa(binary)
@@ -155,7 +183,7 @@ function encodeCursor(publishedAt: string, id: string): string {
     .replace(/=+$/g, "");
 }
 
-function decodeCursor(cursor: string): { publishedAt: string; id: string } | null {
+function decodeCursor(cursor: string): Cursor | null {
   try {
     const base64 = cursor.replace(/-/g, "+").replace(/_/g, "/");
     const binary = atob(base64);
@@ -163,16 +191,24 @@ function decodeCursor(cursor: string): { publishedAt: string; id: string } | nul
     const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
       p?: unknown;
       id?: unknown;
+      s?: unknown;
     };
     if (
       typeof parsed.p !== "string" ||
       typeof parsed.id !== "string" ||
       parsed.p.length === 0 ||
-      parsed.id.length === 0
+      parsed.id.length === 0 ||
+      (parsed.s !== undefined &&
+        parsed.s !== "latest" &&
+        parsed.s !== "oldest")
     ) {
       return null;
     }
-    return { publishedAt: parsed.p, id: parsed.id };
+    return {
+      publishedAt: parsed.p,
+      id: parsed.id,
+      sort: parsed.s === "oldest" ? "oldest" : "latest",
+    };
   } catch {
     return null;
   }
@@ -182,16 +218,39 @@ export async function listJobs(query: JobListQuery): Promise<{
   items: JobListItem[];
   nextCursor: string | null;
 }> {
-  const conditions: string[] = ["j.status = 'published'"];
+  const sort = query.sort ?? "latest";
+  const conditions: string[] = [
+    "j.status = 'published'",
+    "j.published_at IS NOT NULL",
+  ];
   const bindings: (string | number | null)[] = [];
+
+  if (query.date_from) {
+    conditions.push("j.published_at >= ?");
+    bindings.push(`${query.date_from}T00:00:00.000Z`);
+  }
+
+  if (query.date_to) {
+    conditions.push("j.published_at < ?");
+    bindings.push(nextDayExclusiveUtc(query.date_to));
+  }
 
   if (query.cursor) {
     const cursor = decodeCursor(query.cursor);
-    if (!cursor) {
+    if (!cursor || cursor.sort !== sort) {
       throw new Error("INVALID_CURSOR");
     }
-    conditions.push("(j.published_at < ? OR (j.published_at = ? AND j.id < ?))");
-    bindings.push(cursor.publishedAt, cursor.publishedAt, cursor.id);
+    if (sort === "oldest") {
+      conditions.push(
+        "(j.published_at > ? OR (j.published_at = ? AND j.id > ?))",
+      );
+      bindings.push(cursor.publishedAt, cursor.publishedAt, cursor.id);
+    } else {
+      conditions.push(
+        "(j.published_at < ? OR (j.published_at = ? AND j.id < ?))",
+      );
+      bindings.push(cursor.publishedAt, cursor.publishedAt, cursor.id);
+    }
   }
 
   const match = buildMatchQuery(query.q ?? "");
@@ -231,11 +290,12 @@ export async function listJobs(query: JobListQuery): Promise<{
     bindings.push(query.work_model);
   }
 
+  const order = sort === "oldest" ? "ASC" : "DESC";
   const sql = `
     SELECT ${JOB_COLUMNS}
     ${FROM_JOBS}
     WHERE ${conditions.join(" AND ")}
-    ORDER BY j.published_at DESC, j.id DESC
+    ORDER BY j.published_at ${order}, j.id ${order}
     LIMIT ?
   `;
 
@@ -250,7 +310,9 @@ export async function listJobs(query: JobListQuery): Promise<{
   return {
     items: rows.map(toListItem),
     nextCursor:
-      hasMore && last ? encodeCursor(last.published_at ?? "", last.id) : null,
+      hasMore && last
+        ? encodeCursor(last.published_at ?? "", last.id, sort)
+        : null,
   };
 }
 
@@ -291,6 +353,7 @@ function toListItem(row: JobRow): JobListItem {
     source_published_at: row.source_published_at,
     published_at: row.published_at,
     expires_at: row.expires_at,
+    is_new: isNew(row.published_at),
   };
 }
 

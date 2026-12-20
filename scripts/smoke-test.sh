@@ -32,13 +32,21 @@ check_json() {
 
 check_status api-list 200 "$BASE/api/v1/jobs"
 check_json api-list "$TMP/api-list.body" 'const j=require("fs").readFileSync(process.argv[1],"utf8"); const p=JSON.parse(j); if(!Array.isArray(p.data)||!p.pagination||typeof p.pagination.limit!=="number") process.exit(1);'
+check_json api-badge "$TMP/api-list.body" 'const j=require("fs").readFileSync(process.argv[1],"utf8"); const p=JSON.parse(j); if(!p.data.every((job) => typeof job.is_new === "boolean")) process.exit(1);'
 
 check_status api-search 200 "$BASE/api/v1/jobs?q=python"
 check_status api-missing 404 "$BASE/api/v1/jobs/not-a-job"
 check_status api-limit-small 400 "$BASE/api/v1/jobs?limit=0"
 check_status api-limit-large 400 "$BASE/api/v1/jobs?limit=101"
 check_status api-bad-cursor 400 "$BASE/api/v1/jobs?cursor=not-a-cursor"
+check_status api-date-range 200 "$BASE/api/v1/jobs?date_from=2000-01-01&date_to=2100-12-31&limit=5"
+check_status api-date-invalid 400 "$BASE/api/v1/jobs?date_from=2026-12-20&date_to=2026-12-19"
+check_status api-sort-oldest 200 "$BASE/api/v1/jobs?sort=oldest&limit=5"
+check_status api-sort-invalid 400 "$BASE/api/v1/jobs?sort=ascending"
+check_json api-sort-oldest "$TMP/api-sort-oldest.body" 'const j=require("fs").readFileSync(process.argv[1],"utf8"); const p=JSON.parse(j); if(p.data.length<2) process.exit(1); if(p.data[0].published_at > p.data[p.data.length-1].published_at) process.exit(1);'
 check_status jobs-list 200 "$BASE/jobs"
+check_status jobs-date-range 200 "$BASE/jobs?date_from=2000-01-01&date_to=2100-12-31"
+check_status jobs-sort-oldest 200 "$BASE/jobs?sort=oldest"
 check_status jobs-missing 404 "$BASE/jobs/not-a-job"
 check_status robots 200 "$BASE/robots.txt"
 check_status openapi 200 "$BASE/openapi.json"
