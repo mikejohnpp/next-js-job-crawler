@@ -110,7 +110,7 @@ npm run deploy:vinext
 ## Structure
 
 - `src/app/` — App Router: trang công khai, route handler/API.
-- `src/app/jobs/` — trang danh sách công việc (đang là khung ban đầu).
+- `src/app/jobs/` — trang danh sách công việc, filter bằng select cho địa điểm/loại việc/cấp độ/hình thức làm việc, có pagination.
 - `src/app/globals.css` — style toàn cục/Tailwind.
 - `public/` — static assets.
 - `migrations/0001_jobs.sql` — schema chuẩn hoá `jobs`, `job_skills`, `admin_audit`, FTS5; seed 32 job hiện tại.

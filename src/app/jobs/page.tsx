@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { filterOptions, withCurrentOption } from "@/lib/job-filters";
 import { listJobs, type JobListQuery, type JobListItem } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
@@ -121,6 +122,14 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     work_model: firstValue(params.work_model) || null,
   };
 
+  const locationOptions = withCurrentOption(filterOptions.location, query.location);
+  const employmentTypeOptions = withCurrentOption(
+    filterOptions.employment_type,
+    query.employment_type,
+  );
+  const seniorityOptions = withCurrentOption(filterOptions.seniority, query.seniority);
+  const workModelOptions = withCurrentOption(filterOptions.work_model, query.work_model);
+
   let result: Awaited<ReturnType<typeof listJobs>>;
   try {
     result = await listJobs(query);
@@ -198,48 +207,72 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
               <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 Địa điểm
               </span>
-              <input
+              <select
                 name="location"
                 defaultValue={query.location ?? ""}
-                placeholder="Hanoi, Da Nang, remote"
                 className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-              />
+              >
+                <option value="">Tất cả</option>
+                {locationOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
               <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 Loại việc
               </span>
-              <input
+              <select
                 name="employment_type"
                 defaultValue={query.employment_type ?? ""}
-                placeholder="full_time"
                 className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-              />
+              >
+                <option value="">Tất cả</option>
+                {employmentTypeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
               <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 Cấp độ
               </span>
-              <input
+              <select
                 name="seniority"
                 defaultValue={query.seniority ?? ""}
-                placeholder="junior, mid, senior"
                 className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-              />
+              >
+                <option value="">Tất cả</option>
+                {seniorityOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
               <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 Hình thức làm việc
               </span>
-              <input
+              <select
                 name="work_model"
                 defaultValue={query.work_model ?? ""}
-                placeholder="remote, onsite, hybrid"
                 className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-              />
+              >
+                <option value="">Tất cả</option>
+                {workModelOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
