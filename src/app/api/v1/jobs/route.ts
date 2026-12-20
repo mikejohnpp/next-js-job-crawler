@@ -25,6 +25,9 @@ export async function GET(request: Request) {
     employment_type: url.searchParams.get("employment_type") ?? undefined,
     seniority: url.searchParams.get("seniority") ?? undefined,
     work_model: url.searchParams.get("work_model") ?? undefined,
+    date_from: url.searchParams.get("date_from") ?? undefined,
+    date_to: url.searchParams.get("date_to") ?? undefined,
+    sort: url.searchParams.get("sort") ?? undefined,
   };
 
   const parsed = listJobsQuerySchema.safeParse(raw);

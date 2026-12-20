@@ -18,6 +18,17 @@ function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function isIsoDate(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 function buildJobsHref(values: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
 
@@ -54,6 +65,11 @@ function JobCard({ job }: { job: JobListItem }) {
         {job.is_remote === 1 && (
           <span className="shrink-0 rounded-full bg-[#ebf5ff] px-2.5 py-1 text-xs font-medium text-[#0068d6]">
             Remote
+          </span>
+        )}
+        {job.is_new && (
+          <span className="shrink-0 rounded-full bg-[#e8f5ec] px-2.5 py-1 text-xs font-medium text-[#166b3a]">
+            Mới
           </span>
         )}
       </div>
@@ -110,6 +126,12 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 100
       ? rawLimit
       : 20;
+  const rawSort = firstValue(params.sort);
+  const sort = rawSort === "oldest" ? "oldest" : "latest";
+  const rawDateFrom = firstValue(params.date_from);
+  const rawDateTo = firstValue(params.date_to);
+  const dateFrom = isIsoDate(rawDateFrom) ? rawDateFrom : null;
+  const dateTo = isIsoDate(rawDateTo) ? rawDateTo : null;
 
   const query: JobListQuery = {
     limit,
@@ -120,6 +142,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     employment_type: firstValue(params.employment_type) || null,
     seniority: firstValue(params.seniority) || null,
     work_model: firstValue(params.work_model) || null,
+    date_from: dateFrom,
+    date_to: dateTo,
+    sort,
   };
 
   const locationOptions = withCurrentOption(filterOptions.location, query.location);
@@ -168,8 +193,8 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
             Công việc IT
           </h1>
           <p className="mt-4 text-muted-foreground">
-            Tìm kiếm theo từ khóa hoặc lọc theo kỹ năng, địa điểm và loại việc.
-            Chỉ hiển thị job đã được publish.
+            Tìm kiếm theo từ khóa hoặc lọc theo kỹ năng, địa điểm, loại việc,
+            ngày đăng và thứ tự xếp hạng. Chỉ hiển thị job đã được publish.
           </p>
         </div>
 
@@ -292,6 +317,46 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
             </label>
           </div>
 
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Ngày đăng từ
+              </span>
+              <input
+                type="date"
+                name="date_from"
+                defaultValue={query.date_from ?? ""}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Ngày đăng đến
+              </span>
+              <input
+                type="date"
+                name="date_to"
+                defaultValue={query.date_to ?? ""}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              />
+            </label>
+
+            <label>
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Sắp xếp
+              </span>
+              <select
+                name="sort"
+                defaultValue={query.sort ?? "latest"}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+              >
+                <option value="latest">Mới nhất</option>
+                <option value="oldest">Cũ nhất</option>
+              </select>
+            </label>
+          </div>
+
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="submit"
@@ -343,6 +408,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
                       employment_type: query.employment_type ?? undefined,
                       seniority: query.seniority ?? undefined,
                       work_model: query.work_model ?? undefined,
+                      date_from: query.date_from ?? undefined,
+                      date_to: query.date_to ?? undefined,
+                      sort: query.sort ?? "latest",
                       limit: query.limit,
                       cursor: result.nextCursor,
                     })}

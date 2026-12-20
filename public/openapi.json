@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "IT Job Board API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Public read-only API for published IT jobs."
   },
   "servers": [
@@ -74,6 +74,33 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "description": "Inclusive UTC publish date (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "description": "Inclusive UTC publish date (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["latest", "oldest"],
+              "default": "latest"
             }
           }
         ],
@@ -258,6 +285,9 @@
               "string",
               "null"
             ]
+          },
+          "is_new": {
+            "type": "boolean"
           }
         }
       },
