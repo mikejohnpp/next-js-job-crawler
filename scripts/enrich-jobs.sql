@@ -7,7 +7,13 @@ SELECT 1;
 UPDATE jobs
 SET
   location_text = CASE
+    WHEN location_text = 'Hanoi'
+      AND (lower(COALESCE(title, '')) LIKE '%bắc ninh%'
+        OR lower(COALESCE(description_text, '')) LIKE '%bắc ninh%')
+      THEN 'Bac Ninh'
     WHEN location_text IS NOT NULL AND location_text <> 'unknown' THEN location_text
+    WHEN lower(COALESCE(description_text, '')) LIKE '%bắc ninh%'
+      OR lower(COALESCE(description_text, '')) LIKE '%bac ninh%' THEN 'Bac Ninh'
     WHEN lower(COALESCE(description_text, '')) LIKE '%hà nội%'
       OR lower(COALESCE(description_text, '')) LIKE '%hanoi%' THEN 'Hanoi'
     WHEN lower(COALESCE(description_text, '')) LIKE '%tp.hcm%'
@@ -16,8 +22,6 @@ SET
       OR lower(COALESCE(description_text, '')) LIKE '% hcm %' THEN 'Ho Chi Minh City'
     WHEN lower(COALESCE(description_text, '')) LIKE '%đà nẵng%'
       OR lower(COALESCE(description_text, '')) LIKE '%da nang%' THEN 'Da Nang'
-    WHEN lower(COALESCE(description_text, '')) LIKE '%bắc ninh%'
-      OR lower(COALESCE(description_text, '')) LIKE '%bac ninh%' THEN 'Bac Ninh'
     WHEN lower(COALESCE(description_text, '')) LIKE '%hải phòng%'
       OR lower(COALESCE(description_text, '')) LIKE '%hai phong%' THEN 'Hai Phong'
     WHEN lower(COALESCE(description_text, '')) LIKE '%remote%'
