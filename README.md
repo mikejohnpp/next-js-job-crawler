@@ -125,6 +125,6 @@ npm run deploy:vinext
 
 1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
 2. Đã có `/jobs` với tìm kiếm/filter/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
-3. Đã có sync idempotente staging → `jobs`; còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
+3. Đã có sync idempotente + enrich metadata staging → `jobs` (location/loại việc/cấp độ/hình thức); còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
 4. Cung cấp API `/api/v1/jobs` cho BE, với cursor pagination và OpenAPI (đã có code + smoke; cần deploy preview để test end-to-end).
 5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.

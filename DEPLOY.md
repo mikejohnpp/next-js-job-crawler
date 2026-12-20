@@ -60,10 +60,11 @@ Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi m�
 
 ## 3b. Preview đã smoke (2026-12-20)
 
-- Preview mới: `https://t11-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
+- Preview mới: `https://t12-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
 - `/jobs` dùng select cho Địa điểm, Loại việc, Cấp độ, Hình thức làm việc; `Cấp độ` có Intern/Junior/Mid-level/Senior/Lead/Manager/Không rõ.
+- Data đã enrich: Hanoi 12, Ho Chi Minh City 4, Bac Ninh 3, remote 1, chưa rõ 12.
 - Smoke preview: API 32 jobs, `/jobs` 200, `/admin` 404, security headers pass.
-- Preview trước: `https://t6-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
+- Preview trước: `https://t11-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
 - Đây là Preview, chưa promote production.
 
 ## 4. Rollback
