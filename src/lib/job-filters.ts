@@ -8,6 +8,7 @@ export const filterOptions = {
     { value: "Hanoi", label: "Hà Nội" },
     { value: "Ho Chi Minh City", label: "TP. Hồ Chí Minh" },
     { value: "Da Nang", label: "Đà Nẵng" },
+    { value: "Bac Ninh", label: "Bắc Ninh" },
     { value: "Hai Phong", label: "Hải Phòng" },
     { value: "remote", label: "Remote" },
   ],

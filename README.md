@@ -65,13 +65,15 @@ Response list có `data` và `pagination.next_cursor`; dùng cursor để lấy 
 ## Pipeline sync
 
 - `scripts/sync-jobs.sql` đọc staging `posts` + `job_postings` + `labels`, upsert vào `jobs` và cập nhật `job_skills`.
+- `scripts/enrich-jobs.sql` backfill `location_text`, `employment_type`, `seniority`, `work_model` từ `description_text`; chỉ sửa job `published`, giá trị đã biết được giữ.
 - Job mới được tạo ở `draft`; job `published/archived/expired` giữ trạng thái và `published_at`/`expires_at` đã có.
 - Chạy lại nhiều lần không tạo trùng: upsert theo `source_post_id`, xoá lại `job_skills` của các job ảnh hưởng rồi insert.
 - Local test:
   ```bash
   npm run sync:jobs:local
+  npm run enrich:jobs:local
   ```
-- Production: backup/export D1 trước, chạy script trên production bằng `wrangler`/`cf` sau khi review, rồi kiểm tra `jobs`/`job_skills` và bấm publish qua admin nếu cần. Script không tự publish.
+- Production: backup/export D1 trước, chạy `sync-jobs.sql` rồi `enrich-jobs.sql` bằng `wrangler`/`cf` sau khi review, kiểm tra `jobs`/`job_skills` và publish qua admin nếu cần. Hai script không tự publish.
 
 ## Test / security
 
