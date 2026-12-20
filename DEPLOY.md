@@ -51,9 +51,10 @@ Lưu ý binding hiện trỏ D1 production. Preview chỉ nên đọc; không ch
 1. Backup D1 (mục 1).
 2. Apply migration `0001_jobs.sql` nếu chưa có bảng `jobs`; `0002_publish_seed.sql` **chỉ** dùng cho seed/demo, không chạy lại sau khi admin đã review (nó sẽ republish draft).
 3. Chạy `scripts/sync-jobs.sql` trên production sau khi backup; kiểm tra `jobs`/`job_skills`, job mới là `draft`.
-4. Bật Cloudflare Access cho `/admin` (email/Google + MFA) trước khi bật `ADMIN_ENABLED=true` trong `cloudflare.config.ts`. Không expose admin công khai.
-5. Deploy production, chạy smoke trên domain chính thức, kiểm tra API/detail/robots/openapi/admin.
-6. Theo dõi logs/errors/quota; đặt backup/cron nếu cần.
+4. Chạy `scripts/enrich-jobs.sql` để backfill location/loại việc/cấp độ/hình thức từ `description_text`; giữ giá trị đã biết, chỉ sửa job `published`.
+5. Bật Cloudflare Access cho `/admin` (email/Google + MFA) trước khi bật `ADMIN_ENABLED=true` trong `cloudflare.config.ts`. Không expose admin công khai.
+6. Deploy production, chạy smoke trên domain chính thức, kiểm tra API/detail/robots/openapi/admin.
+7. Theo dõi logs/errors/quota; đặt backup/cron nếu cần.
 
 Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi mới trỏ domain/subdomain khi chốt.
 
