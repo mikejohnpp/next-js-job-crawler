@@ -59,8 +59,10 @@ Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi m�
 
 ## 3b. Preview đã smoke (2026-12-20)
 
-- URL: `https://t6-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
-- `/api/v1/jobs?limit=100` trả 32 jobs; detail 200 và có JSON-LD `JobPosting`; `/admin` 404; smoke kèm security headers pass.
+- Preview mới: `https://t11-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
+- `/jobs` dùng select cho Địa điểm, Loại việc, Cấp độ, Hình thức làm việc; `Cấp độ` có Intern/Junior/Mid-level/Senior/Lead/Manager/Không rõ.
+- Smoke preview: API 32 jobs, `/jobs` 200, `/admin` 404, security headers pass.
+- Preview trước: `https://t6-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
 - Đây là Preview, chưa promote production.
 
 ## 4. Rollback
