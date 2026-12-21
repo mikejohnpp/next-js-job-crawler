@@ -67,4 +67,4 @@ SET
     ELSE work_model
   END,
   updated_at = CURRENT_TIMESTAMP
-WHERE status = 'published';
+WHERE status IN ('published', 'draft');
