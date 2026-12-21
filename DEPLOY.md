@@ -1,6 +1,6 @@
 # Deploy runbook
 
-Trạng thái hiện tại: code build/local smoke đã pass, nhưng **chưa deploy** và **chưa apply migration `jobs` lên production D1`. Trước khi deploy production cần backup, review migration, preview/test và xác nhận của người dùng.
+Trạng thái hiện tại: production đã deploy code T13 (`4022240`) và smoke pass; chưa bật admin. Preview `t14` cũng smoke pass. Không có migration schema/data trong lần deploy này.
 
 ## 1. Backup trước khi đổi production
 
@@ -65,6 +65,15 @@ Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi m�
 - Smoke preview: API 32 jobs, `/jobs` 200, `/admin` 404, security headers pass, date/sort/400 checks pass.
 - Preview trước: `https://t12-preview-next-js-job-crawler.tahoangphuc1901.workers.dev`
 - Đây là Preview, chưa promote production.
+
+## 3c. Production đã deploy (2026-12-21)
+
+- URL: `https://next-js-job-crawler.tahoangphuc1901.workers.dev`
+- Version: `6aab5f8f-0fd7-4275-89dc-ef7b0df20b94`
+- Smoke production: API 32 jobs, `/jobs` 200, `/jobs/<slug>` 404 cho slug không tồn tại, `/admin` 404, security headers pass, date/sort/400 checks pass.
+- Backup trước deploy: D1 bookmark `00000027-00000000-00005148-124993c28846506c1fa0986db2677242`.
+- `ADMIN_ENABLED=false`; admin vẫn 404.
+- Deploy là code-only, không thay đổi schema/data D1.
 
 ## 4. Rollback
 
