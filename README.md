@@ -69,6 +69,7 @@ Response list có `data` và `pagination.next_cursor`; mỗi job có `is_new` (t
 
 - `scripts/sync-jobs.sql` đọc staging `posts` + `job_postings` + `labels`, upsert vào `jobs` và cập nhật `job_skills`.
 - `scripts/enrich-jobs.sql` backfill `location_text`, `employment_type`, `seniority`, `work_model` từ `description_text`; chỉ sửa job `published`, giá trị đã biết được giữ.
+- `scripts/sync-new-jobs.sql` chỉ insert `job_postings` chưa có trong `jobs` thành `draft`; không update job cũ, giữ nguyên dữ liệu đã enrich/curate.
 - Job mới được tạo ở `draft`; job `published/archived/expired` giữ trạng thái và `published_at`/`expires_at` đã có.
 - Chạy lại nhiều lần không tạo trùng: upsert theo `source_post_id`, xoá lại `job_skills` của các job ảnh hưởng rồi insert.
 - Local test:
@@ -77,6 +78,7 @@ Response list có `data` và `pagination.next_cursor`; mỗi job có `is_new` (t
   npm run enrich:jobs:local
   ```
 - Production: backup/export D1 trước, chạy `sync-jobs.sql` rồi `enrich-jobs.sql` bằng `wrangler`/`cf` sau khi review, kiểm tra `jobs`/`job_skills` và publish qua admin nếu cần. Hai script không tự publish.
+- Production hiện có 32 job `published` và 26 job `draft` do `sync-new-jobs.sql`; draft chưa hiển thị trên `/jobs` và cần review/publish.
 
 ## Test / security
 
@@ -131,3 +133,4 @@ npm run deploy:vinext
 3. Đã có sync idempotente + enrich metadata staging → `jobs` (location/loại việc/cấp độ/hình thức); còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
 4. Cung cấp API `/api/v1/jobs` cho BE, có lọc ngày đăng, sort latest/oldest, `is_new`, cursor pagination và OpenAPI 1.1 (đã deploy production, smoke pass).
 5. Production đã deploy `4022240`; preview `t14` và production smoke pass. Admin còn tắt; còn sitemap/bật admin sau Cloudflare Access.
+6. Đã sync 26 job mới thành `draft` bằng `scripts/sync-new-jobs.sql`; còn review/publish thủ công hoặc thêm workflow duyệt.
