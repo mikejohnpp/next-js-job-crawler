@@ -97,7 +97,7 @@ Response list có `data` và `pagination.next_cursor`; mỗi job có `is_new` (t
 
 ## Deploy
 
-Xem `DEPLOY.md` cho runbook preview/production, backup, rollback và checklist. Chưa deploy production; cần backup/migration review/preview/test/xác nhận.
+Xem `DEPLOY.md` cho runbook preview/production, backup, rollback và checklist. Production đã deploy commit `4022240`; smoke production pass; chưa bật admin.
 
 ## Cloudflare / Vinext
 
@@ -129,5 +129,5 @@ npm run deploy:vinext
 1. Đã tạo schema `jobs`, seed 32 job và publish 32 job seed cho demo (đều có expiry 30 ngày).
 2. Đã có `/jobs` với tìm kiếm/filter theo ngày đăng/sort mới-cũ/badge “Mới”/pagination và `/jobs/[slug]` với metadata, JSON-LD `JobPosting`, 404, `robots.txt`.
 3. Đã có sync idempotente + enrich metadata staging → `jobs` (location/loại việc/cấp độ/hình thức); còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
-4. Cung cấp API `/api/v1/jobs` cho BE, có lọc ngày đăng, sort latest/oldest, `is_new`, cursor pagination và OpenAPI 1.1 (đã có code + smoke; cần deploy preview để test end-to-end).
-5. Deploy preview trên Cloudflare, kiểm tra binding D1, sau đó mới quay production.
+4. Cung cấp API `/api/v1/jobs` cho BE, có lọc ngày đăng, sort latest/oldest, `is_new`, cursor pagination và OpenAPI 1.1 (đã deploy production, smoke pass).
+5. Production đã deploy `4022240`; preview `t14` và production smoke pass. Admin còn tắt; còn sitemap/bật admin sau Cloudflare Access.
