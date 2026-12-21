@@ -73,7 +73,8 @@ Response list có `data` và `pagination.next_cursor`; mỗi job có `is_new` (t
 - `scripts/enrich-draft-companies.sql` điền vài tên công ty rõ ràng từ title (NADAT, Chicilon, LPS Securities, Evotek, ITSOL, Marixa, Hemidi, Software Technology); vẫn cần review các trường mơ hồ.
 - `scripts/sync-new-jobs.sql` chỉ insert `job_postings` chưa có trong `jobs` thành `draft`; không update job cũ, giữ nguyên dữ liệu đã enrich/curate.
 - `scripts/publish-drafts.sql` publish 24 draft đã curated; loại 1 non-job và 1 duplicate; ghi `admin_audit`.
-- Job mới được tạo ở `draft`; job `published/archived/expired` giữ trạng thái và `published_at`/`expires_at` đã có.
+- `Sub - Preprocess/Label/Write D1` sau `Upsert Job` có `Publish Job` → `Sync Job Skills` → `Insert Job Skills`: job mới được upsert vào `jobs` với `status='published'` và skills được rebuild. N8n đã auto-publish job mới; draft cũ vẫn cần `publish-drafts.sql`/review.
+- Job mới qua n8n được publish ngay; draft cũ vẫn cần `publish-drafts.sql`/review. Job `published/archived/expired` giữ trạng thái và `published_at`/`expires_at` đã có.
 - Chạy lại nhiều lần không tạo trùng: upsert theo `source_post_id`, xoá lại `job_skills` của các job ảnh hưởng rồi insert.
 - Local test:
   ```bash
@@ -81,7 +82,7 @@ Response list có `data` và `pagination.next_cursor`; mỗi job có `is_new` (t
   npm run enrich:jobs:local
   ```
 - Production: backup/export D1 trước, chạy `sync-jobs.sql` rồi `enrich-jobs.sql` bằng `wrangler`/`cf` sau khi review, kiểm tra `jobs`/`job_skills` và publish qua admin nếu cần. Hai script không tự publish.
-- Production hiện có 56 job `published` và 2 job `draft`. 24 draft đã được publish curated; 2 draft còn lại là non-job và duplicate. Draft chưa hiển thị; xem `backups/2026-12-21/draft-review.csv` (snapshot trước publish) nếu cần audit lại.
+- Production hiện có 56 job `published` và 2 job `draft`. 24 draft đã được publish curated; 2 draft còn lại là non-job và duplicate. N8n đã auto-publish job mới vào `jobs`; draft cũ chưa qua auto-publish.
 
 ## Test / security
 
@@ -136,4 +137,4 @@ npm run deploy:vinext
 3. Đã có sync idempotente + enrich metadata staging → `jobs` (location/loại việc/cấp độ/hình thức); còn sitemap sau khi chốt domain và bật `ADMIN_ENABLED=true` + Cloudflare Access để review/CRUD/publish/expire/admin audit.
 4. Cung cấp API `/api/v1/jobs` cho BE, có lọc ngày đăng, sort latest/oldest, `is_new`, cursor pagination và OpenAPI 1.1 (đã deploy production, smoke pass).
 5. Production đã deploy `4022240`; preview `t14` và production smoke pass. Admin còn tắt; còn sitemap/bật admin sau Cloudflare Access.
-6. Đã sync 26 job mới, enrich metadata, publish 24 draft curated; còn 2 draft (non-job/duplicate) và cần curate tiếp nếu muốn.
+6. Đã sync 26 job mới, enrich metadata, publish 24 draft curated; 2 draft (non-job/duplicate) còn. N8n đã auto-publish job tiếp theo; 2 draft cũ vẫn cần curate.
