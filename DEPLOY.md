@@ -74,6 +74,7 @@ Với preview/production chưa có domain: dùng `*.workers.dev` tạm, rồi m�
 - Backup trước deploy: D1 bookmark `00000027-00000000-00005148-124993c28846506c1fa0986db2677242`.
 - `ADMIN_ENABLED=false`; admin vẫn 404.
 - Deploy là code-only, không thay đổi schema/data D1.
+- Data: đã chạy `scripts/sync-new-jobs.sql` sau deploy; production có 32 `published` + 26 `draft`. Draft chưa hiển thị và cần review/publish.
 
 ## 4. Rollback
 

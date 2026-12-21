@@ -40,7 +40,6 @@ SELECT
   'job-' || COALESCE(strftime('%Y-%m-%d', p.published_at), 'unknown') || '-' || substr(p.id, -16),
   CASE
     WHEN NULLIF(TRIM(jp.role_title), '') IS NOT NULL THEN TRIM(jp.role_title)
-    WHEN NULLIF(TRIM(jp.title), '') IS NOT NULL THEN TRIM(jp.title)
     WHEN length(TRIM(p.text_clean)) = 0 THEN 'Job posting'
     ELSE substr(
       TRIM(p.text_clean),
